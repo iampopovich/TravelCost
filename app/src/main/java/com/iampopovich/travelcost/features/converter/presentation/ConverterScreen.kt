@@ -10,6 +10,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.iampopovich.travelcost.features.converter.domain.Currency
+import com.iampopovich.travelcost.features.converter.presentation.components.ApiAttribution
 import com.iampopovich.travelcost.features.converter.presentation.components.ConversionResults
 import com.iampopovich.travelcost.features.converter.presentation.components.CurrencyInputField
 
@@ -160,6 +161,11 @@ private fun ConverterScreenContent(
                 results = uiState.conversionResults,
                 targetCurrencies = uiState.targetCurrencies,
                 modifier = Modifier.weight(1f)
+            )
+            
+            // Атрибуция API
+            ApiAttribution(
+                lastUpdate = uiState.lastUpdateTime
             )
         }
     }

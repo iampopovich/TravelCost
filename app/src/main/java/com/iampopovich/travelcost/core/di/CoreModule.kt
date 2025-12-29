@@ -15,13 +15,27 @@ import javax.inject.Singleton
 @Qualifier
 annotation class ApplicationScope
 
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class IoDispatcher
+
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class MainDispatcher
+
 @Module
 @InstallIn(SingletonComponent::class)
 object CoreModule {
     
     @Provides
     @Singleton
-    fun provideCoroutineDispatcher(): CoroutineDispatcher = Dispatchers.IO
+    @IoDispatcher
+    fun provideIoDispatcher(): CoroutineDispatcher = Dispatchers.IO
+    
+    @Provides
+    @Singleton
+    @MainDispatcher
+    fun provideMainDispatcher(): CoroutineDispatcher = Dispatchers.Main
     
     @Provides
     @Singleton

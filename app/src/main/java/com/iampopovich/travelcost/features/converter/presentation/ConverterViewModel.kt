@@ -82,7 +82,8 @@ class ConverterViewModel @Inject constructor(
                     it.copy(
                         conversionResults = results,
                         isLoading = false,
-                        error = null
+                        error = null,
+                        lastUpdateTime = System.currentTimeMillis()
                     )
                 }
             }.onFailure { error ->
