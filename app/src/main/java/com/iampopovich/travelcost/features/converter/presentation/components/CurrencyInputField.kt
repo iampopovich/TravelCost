@@ -20,6 +20,7 @@ fun CurrencyInputField(
     amount: String,
     onAmountChange: (String) -> Unit,
     baseCurrency: Currency,
+    availableCurrencies: List<Currency>,
     onCurrencyChange: (Currency) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -54,7 +55,7 @@ fun CurrencyInputField(
                 modifier = Modifier.width(120.dp)
             ) {
                 OutlinedTextField(
-                    value = "${baseCurrency.symbol} ${baseCurrency.code}",
+                    value = baseCurrency.code,
                     onValueChange = {},
                     readOnly = true,
                     label = { Text("Валюта") },
@@ -67,12 +68,12 @@ fun CurrencyInputField(
                     expanded = expanded,
                     onDismissRequest = { expanded = false }
                 ) {
-                    Currency.entries.forEach { currency ->
+                    availableCurrencies.forEach { currency ->
                         DropdownMenuItem(
                             text = {
                                 Column {
                                     Text(
-                                        text = "${currency.symbol} ${currency.code}",
+                                        text = currency.code,
                                         style = MaterialTheme.typography.bodyLarge
                                     )
                                     Text(
@@ -102,6 +103,7 @@ fun CurrencyInputFieldPreview() {
             amount = "1000",
             onAmountChange = {},
             baseCurrency = Currency.RUB,
+            availableCurrencies = listOf(Currency.RUB, Currency.USD, Currency.EUR, Currency.THB),
             onCurrencyChange = {},
             modifier = Modifier.padding(16.dp)
         )
@@ -116,6 +118,7 @@ fun CurrencyInputFieldEmptyPreview() {
             amount = "",
             onAmountChange = {},
             baseCurrency = Currency.THB,
+            availableCurrencies = listOf(Currency.RUB, Currency.USD, Currency.EUR, Currency.THB),
             onCurrencyChange = {},
             modifier = Modifier.padding(16.dp)
         )

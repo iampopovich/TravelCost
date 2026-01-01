@@ -113,22 +113,25 @@ private fun ConverterScreenContent(
                     titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 )
             )
-        }
+        },
+        contentWindowInsets = WindowInsets(0, 0, 0, 0)
     ) { paddingValues ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp)
+                .padding(start = 16.dp, end = 16.dp, top = 16.dp)
         ) {
             // Поле ввода суммы и выбора базовой валюты
             CurrencyInputField(
                 amount = uiState.amount,
                 onAmountChange = onAmountChanged,
                 baseCurrency = uiState.baseCurrency,
+                availableCurrencies = uiState.availableCurrencies,
                 onCurrencyChange = onBaseCurrencyChanged
             )
+            
+            Spacer(modifier = Modifier.height(24.dp))
             
             // Индикатор загрузки
             if (uiState.isLoading) {
@@ -139,6 +142,7 @@ private fun ConverterScreenContent(
                         modifier = Modifier.size(48.dp)
                     )
                 }
+                Spacer(modifier = Modifier.height(24.dp))
             }
             
             // Сообщение об ошибке
@@ -154,6 +158,7 @@ private fun ConverterScreenContent(
                         modifier = Modifier.padding(16.dp)
                     )
                 }
+                Spacer(modifier = Modifier.height(24.dp))
             }
             
             // Результаты конвертации
@@ -162,6 +167,8 @@ private fun ConverterScreenContent(
                 targetCurrencies = uiState.targetCurrencies,
                 modifier = Modifier.weight(1f)
             )
+            
+            Spacer(modifier = Modifier.height(8.dp))
             
             // Атрибуция API
             ApiAttribution(

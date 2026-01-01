@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.iampopovich.travelcost.features.converter.domain.Currency
 import com.iampopovich.travelcost.features.converter.domain.ExchangeRatesRepository
+import com.iampopovich.travelcost.features.settings.data.CurrencyPreferencesRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -21,7 +22,8 @@ import javax.inject.Inject
  */
 @HiltViewModel
 class ConverterViewModel @Inject constructor(
-    private val repository: ExchangeRatesRepository
+    private val repository: ExchangeRatesRepository,
+    private val preferencesRepository: CurrencyPreferencesRepository
 ) : ViewModel() {
     
     companion object {
@@ -35,6 +37,17 @@ class ConverterViewModel @Inject constructor(
     private var cachedRates: Map<Currency, Double> = emptyMap()
     
     init {
+        // Подписываемся на изменения выбранных валют
+        viewModelScope.launch {
+            preferencesRepository.selectedCurrencies.collect { selectedCurrencies ->
+                _uiState.update { 
+                    it.copy(selectedCurrencies = selectedCurrencies)
+                }
+                // Пересчитываем конвертацию при изменении списка валют
+                performClientSideConversion()
+            }
+        }
+        
         // Загружаем курсы для начальной валюты (RUB) при создании ViewModel
         loadRatesForCurrentCurrency()
     }
