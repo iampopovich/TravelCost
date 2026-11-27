@@ -1,279 +1,89 @@
-# TravelCost Comparator - MVP
+<div align="center">
 
-Android-приложение для конвертации валют с чистой архитектурой и Jetpack Compose.
+# TravelCost
 
-## 🎯 Ключевые особенности
+Пересчитывает цену с ценника в нескольких валютах сразу, пока вы печатаете.
 
-- ✅ **Предзагрузка курсов** при запуске приложения
-- ✅ **Клиентская конвертация** без сетевых запросов при вводе
-- ✅ **Кеширование** курсов валют в Room базе данных
-- ✅ **Offline режим** с использованием устаревших данных
-- ✅ **Splash Screen** с индикацией загрузки
+</div>
 
-## 🏗️ Архитектура
+В поездке цифры на ценнике плохо ощущаются: 1 200 батов, 85 лари или 4 000 драмов ничего не говорят, пока не переведёшь их в привычную валюту. Обычный конвертер показывает одну пару за раз и часто ходит в сеть на каждое нажатие. TravelCost загружает курсы один раз при запуске, хранит их на устройстве и пересчитывает введённую сумму сразу во все валюты из вашего списка — без запроса в сеть на каждую цифру и с запасным вариантом в виде последних сохранённых курсов, если интернета нет.
 
-Проект следует принципам **Clean Architecture** с разделением на слои:
+> **Статус:** версия 1.0, ранняя. Готовых сборок пока нет — только сборка из исходников. Интерфейс только на русском (строки пока прописаны в коде, а не в ресурсах). Курсы обновляются раз в сутки, это ограничение бесплатного источника. Подпись «Обновлено» на экране показывает время загрузки курсов в приложение, а не время их публикации источником. При самом первом запуске без интернета пересчитать нечего: кеш ещё пуст.
 
-### Структура пакетов
+## Что умеет
 
-```
-com.iampopovich.travelcost/
-├── core/                          # Базовые компоненты
-│   └── di/                        # Hilt DI модули
-│       ├── CoreModule.kt          # Coroutines scopes
-│       ├── NetworkModule.kt       # HTTP клиент
-│       └── DatabaseModule.kt      # Room база данных
-│
-├── features/                      # Feature-модули
-│   └── converter/                 # Фича конвертации валют
-│       ├── data/                  # Data Layer
-│       │   ├── remote/            # Сетевой слой
-│       │   │   ├── ExchangeRatesApi.kt
-│       │   │   ├── ExchangeRatesRemoteDataSource.kt
-│       │   │   └── ExchangeRatesResponse.kt
-│       │   ├── local/             # Локальное хранилище
-│       │   │   ├── AppDatabase.kt
-│       │   │   ├── ExchangeRatesDao.kt
-│       │   │   ├── ExchangeRatesCache.kt
-│       │   │   └── ExchangeRatesCacheImpl.kt
-│       │   ├── repository/
-│       │   │   └── ExchangeRatesRepositoryImpl.kt
-│       │   └── ConverterDataModule.kt
-│       ├── domain/                # Domain Layer
-│       │   ├── Currency.kt        # Enum валют
-│       │   ├── ExchangeRatesRepository.kt
-│       │   ├── ConvertCurrencyUseCase.kt
-│       │   └── PreloadExchangeRatesUseCase.kt  # 🆕 Предзагрузка
-│       └── presentation/          # Presentation Layer
-│           ├── ConverterState.kt
-│           ├── ConverterViewModel.kt
-│           ├── ConverterScreen.kt
-│           └── components/
-│               ├── CurrencyInputField.kt
-│               ├── ConversionResults.kt
-│               └── ApiAttribution.kt
-│
-├── SplashActivity.kt             # 🆕 Экран загрузки
-├── SplashViewModel.kt            # 🆕 ViewModel для splash
-├── MainActivity.kt               # Главный экран
-└── TravelCostApp.kt              # Application класс
-```
+**Пересчитать цену с ценника**
+- Вводите сумму и видите её сразу во всех выбранных валютах, списком карточек.
+- Базовую валюту (ту, в которой ценник) можно сменить в выпадающем списке над полем ввода.
+- Пересчёт идёт на устройстве по уже загруженным курсам, поэтому результат появляется без задержки.
 
-## 🔄 Архитектура загрузки данных
+**Настроить список под маршрут**
+- В списке 163 валюты по кодам ISO 4217, с названием и страной.
+- На вкладке «Настройки» отмечаете только нужные; есть кнопки «Выбрать все» и «Снять все».
+- По умолчанию выбраны USD, EUR, CNY и JPY, базовая валюта — рубль. Выбор сохраняется между запусками.
 
-### Жизненный цикл приложения
+**Пользоваться без стабильного интернета**
+- При запуске приложение загружает курсы для RUB, USD, EUR, THB и GEL и сохраняет их в локальной базе.
+- Курсы для других базовых валют загружаются при первом выборе и тоже попадают в кеш.
+- Пока источник не опубликовал новые данные, повторных запросов нет. Если сеть недоступна, используются последние сохранённые курсы, даже устаревшие.
+- Если загрузка при запуске не удалась, можно повторить попытку или продолжить с тем, что уже есть в кеше.
 
-```
-Запуск приложения
-    ↓
-SplashActivity (показывает loader)
-    ↓
-PreloadExchangeRatesUseCase
-    ↓
-Загрузка курсов для основных валют (RUB, USD, EUR, THB, GEL)
-    ↓
-Сохранение в Room кеш
-    ↓
-MainActivity (конвертер готов к работе)
-```
+## Приватность
 
-### Процесс конвертации
+С устройства уходят только запросы курсов к [open.er-api.com](https://www.exchangerate-api.com/docs/free) — открытому API ExchangeRate-API. В запросе есть только код базовой валюты; как у любого HTTP-запроса, сервер видит ваш IP-адрес. Введённые суммы никуда не отправляются. Аккаунтов, аналитики, рекламы и сборщиков ошибок в приложении нет. Курсы хранятся в локальной базе Room, список выбранных валют — в SharedPreferences.
 
-```
-Пользователь вводит сумму
-    ↓
-ConverterViewModel
-    ↓
-Читает курсы из cachedRates (БЕЗ сетевого запроса)
-    ↓
-Клиентское вычисление: amount × rate
-    ↓
-Мгновенное отображение результата
-```
+## Установка
 
-### Кеширование и обновление
+Готовых APK пока нет: релизы на GitHub не публиковались. Приложение можно собрать из исходников (см. ниже) и поставить на свой телефон.
 
-- **При запуске**: Загрузка всех курсов из API → сохранение в Room
-- **При конвертации**: Только чтение из памяти (cachedRates)
-- **Смена базовой валюты**: Чтение из Room кеша (без API запроса)
-- **Устаревшие данные**: Используются если нет сети (fallback)
+Требования: Android 7.0 (API 24) или новее, доступ в интернет хотя бы при первом запуске.
 
-## ✅ Реализованные функции
+---
 
-### Основной функционал
-- ✅ Предзагрузка курсов при старте приложения
-- ✅ Конвертация валюты с поддержкой 9 валют (RUB, THB, AMD, GEL, MYR, USD, EUR, GBP, JPY)
-- ✅ Клиентская конвертация без задержек
-- ✅ Выбор базовой валюты из dropdown списка
-- ✅ Splash Screen с индикацией загрузки
-- ✅ Отображение результатов в красивых карточках
-- ✅ Работает без интернета (статические курсы)
+## Для разработчиков
 
-### Технический стек
-- **Язык**: Kotlin 2.0.21
-- **UI**: Jetpack Compose (Material 3)
-- **DI**: Hilt 2.50
-- **Архитектура**: Clean Architecture + MVVM
-- **Async**: Coroutines + Flow
-- **Тестирование**: JUnit 4 + MockK + Coroutines Test
-
-### Архитектурные решения
-
-#### 1. Clean Architecture
-- **Domain Layer**: Чистый Kotlin без Android зависимостей
-- **Data Layer**: Реализация репозиториев и источников данных
-- **Presentation Layer**: ViewModel + Composable UI
-
-#### 2. Dependency Injection (Hilt)
-```kotlin
-@HiltAndroidApp
-class TravelCostApp : Application()
-
-@HiltViewModel
-class ConverterViewModel @Inject constructor(
-    private val convertCurrencyUseCase: ConvertCurrencyUseCase
-)
-```
-
-#### 3. State Management
-```kotlin
-data class ConverterState(
-    val amount: String = "",
-    val baseCurrency: Currency = Currency.RUB,
-    val targetCurrencies: List<Currency> = listOf(...),
-    val conversionResults: Map<Currency, Double> = emptyMap(),
-    val isLoading: Boolean = false,
-    val error: String? = null
-)
-```
-
-#### 4. Use Case Pattern
-```kotlin
-class ConvertCurrencyUseCase @Inject constructor(
-    private val ratesRepository: ExchangeRatesRepository
-) {
-    suspend operator fun invoke(
-        amount: Double,
-        baseCurrency: Currency,
-        targetCurrencies: List<Currency>
-    ): Result<Map<Currency, Double>>
-}
-```
-
-## 🧪 Тестирование
-
-### Unit тесты
-Файл: `ConvertCurrencyUseCaseTest.kt`
-
-Покрытие:
-- ✅ Успешная конвертация одной валюты
-- ✅ Конвертация нескольких валют одновременно
-- ✅ Обработка нулевой суммы
-- ✅ Обработка ошибок репозитория
-- ✅ Использование дефолтного курса (1.0) при отсутствии данных
-- ✅ Корректная работа с разными базовыми валютами
-
-Запуск тестов:
-```bash
-./gradlew test
-```
-
-## 🚀 Сборка и запуск
-
-### Требования
-- Android Studio Hedgehog (2023.1.1) или новее
-- JDK 11 или выше
-- Android SDK API 24+ (Android 7.0)
-
-### Команды сборки
+Нужны JDK 17 (для Android Gradle Plugin 8.13) и Android SDK 36.
 
 ```bash
-# Debug сборка
-./gradlew assembleDebug
-
-# Release сборка
-./gradlew assembleRelease
-
-# Запуск тестов
-./gradlew test
-
-# Установка на устройство
-./gradlew installDebug
+./gradlew assembleDebug              # APK: app/build/outputs/apk/debug/
+./gradlew installDebug               # установить на подключённое устройство
+./gradlew testDebugUnitTest          # unit-тесты (JUnit 4, MockK, coroutines-test)
+./gradlew connectedDebugAndroidTest  # инструментальные тесты на устройстве
 ```
 
-## 📊 Статические обменные курсы (на 28.12.2024)
+Приложение написано на Kotlin с Jetpack Compose и Material 3; зависимости связывает Hilt, сеть — Ktor, кеш — Room, сериализация — kotlinx.serialization, асинхронность — корутины и Flow.
 
-Курсы заданы в `StaticExchangeRatesRepository`:
+### Правила архитектуры
 
-| Базовая → Целевая | Курс     |
-|-------------------|----------|
-| RUB → THB         | 1.15     |
-| RUB → AMD         | 4.8      |
-| RUB → GEL         | 0.035    |
-| RUB → MYR         | 0.055    |
-| THB → RUB         | 0.87     |
-| ... и т.д.        | ...      |
+1. **Один путь к курсам.** UI и ViewModel не знают о сети и базе: они обращаются только к интерфейсу `ExchangeRatesRepository` из domain-слоя. Реализация всегда идёт по цепочке «свежий кеш → сеть → устаревший кеш» и падает с ошибкой только когда нет ни того, ни другого.
+2. **Свежесть кеша определяет источник.** Запись считается актуальной до `time_next_update_unix` из ответа API, а не по собственному таймеру приложения. Так приложение не делает лишних запросов и укладывается в лимиты открытого API.
+3. **Ввод суммы не трогает сеть.** Курсы загружаются при смене базовой валюты; дальше пересчёт — это `сумма × курс` по карте курсов в памяти ViewModel.
+4. **Список валют — один enum.** `Currency` — единственный источник правды: из него строятся настройки и выбор базовой валюты, по нему фильтруется ответ API. Коды, которых нет в enum, отбрасываются.
 
-## 🔮 Подготовка к Этапу 2
+### Карта пакетов
 
-### Заложенные абстракции для расширения:
+Всё лежит в модуле `:app`, пакет `com.iampopovich.travelcost`:
 
-1. **Repository интерфейс** - легко заменить на API
-```kotlin
-interface ExchangeRatesRepository {
-    suspend fun getExchangeRates(baseCurrency: Currency): Map<Currency, Double>
-}
+- `core/di` — Hilt-модули: HTTP-клиент Ktor, база Room, диспетчеры корутин.
+- `features/converter/domain` — `Currency`, интерфейс репозитория, use case предзагрузки и конвертации.
+- `features/converter/data` — `remote` (клиент open.er-api.com), `local` (Room: entity, DAO, кеш), `repository` (реализация цепочки кеш/сеть).
+- `features/converter/presentation` — экран конвертера, его состояние, ViewModel и Compose-компоненты.
+- `features/settings` — экран выбора валют и хранилище выбора в SharedPreferences.
+- корень пакета, `navigation`, `ui/theme` — Splash-экран с предзагрузкой, `MainActivity` с нижней навигацией, маршруты, тема.
 
-// Будущая реализация:
-class RemoteExchangeRatesRepository @Inject constructor(
-    private val apiService: ExchangeRatesApiService
-) : ExchangeRatesRepository
-```
+### Как добавить валюту или фичу
 
-2. **Hilt модули** - легкое переключение реализаций
-```kotlin
-@Module
-@InstallIn(SingletonComponent::class)
-abstract class ConverterDataModule {
-    @Binds
-    @Singleton
-    abstract fun bindExchangeRatesRepository(
-        impl: StaticExchangeRatesRepository  // Заменить на RemoteExchangeRatesRepository
-    ): ExchangeRatesRepository
-}
-```
+- **Валюта.** Добавьте элемент в enum `Currency` (код ISO 4217, название, страна). Код должен быть в ответе open.er-api.com, иначе курс не найдётся. Больше ничего менять не нужно: валюта появится в настройках и в результатах.
+- **Предзагрузка.** Чтобы курсы для базовой валюты грузились при запуске, добавьте её в `CURRENCIES_TO_PRELOAD` в `PreloadExchangeRatesUseCase`.
+- **Новый экран.** Создайте пакет `features/<имя>` со слоями `domain`/`data`/`presentation` и своим Hilt-модулем, добавьте маршрут в `NavDestinations` и пункт в `NavigationBar` в `MainActivity`.
+- Логику, не зависящую от Android, покрывайте unit-тестами в `app/src/test`, по образцу `ExchangeRatesRepositoryImplTest` с моками MockK.
 
-3. **Feature-first структура** - добавление новых фич изолированно
+### Источники данных
 
-4. **Use Case слой** - бизнес-логика не зависит от источника данных
+| Источник | Что даёт | Условия |
+|---|---|---|
+| [ExchangeRate-API, Open Access](https://www.exchangerate-api.com/docs/free) (`open.er-api.com/v6`) | Курсы от выбранной базовой валюты, обновление раз в сутки | Без ключа. Обязательна атрибуция со ссылкой (в приложении — «Rates by ExchangeRate-API» внизу экрана конвертера). Кешировать можно, перераспространять данные нельзя. Есть ограничение частоты запросов: при превышении — HTTP 429 на 20 минут. [Условия использования](https://www.exchangerate-api.com/terms). |
 
-## 📱 UI/UX
+## Лицензия
 
-### Компоненты
-
-1. **CurrencyInputField** - поле ввода с dropdown выбором валюты
-2. **ConversionResults** - LazyColumn с карточками результатов
-3. **ConverterScreen** - главный экран с Scaffold
-
-### Material 3 Design
-- Использует Theme.TravelCost
-- Адаптивные цвета и типографика
-- Карточки с elevation для результатов
-
-## 🎯 Критерии готовности Этапа 1
-
-- [x] Приложение запускается без интернета
-- [x] Можно ввести сумму в RUB и увидеть конвертацию в 4 другие валюты
-- [x] Можно изменить базовую валюту
-- [x] Все компоненты покрыты unit-тестами
-- [x] Сборка компилируется без ошибок
-- [x] Используется Hilt для DI
-- [x] Чистая архитектура с разделением слоев
-
-## 📝 Технический долг (осознанный для MVP)
-
-- Статические курсы валют (требуют ручного обновления)
-- Нет сохранения настроек между сессиями
-- Минимальный UI без анимаций
-- Нет виджета для домашнего экрана
-- Нет поддержки ландшафтной ориентации
+Apache-2.0.
